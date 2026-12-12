@@ -158,7 +158,10 @@ export function paginate(
         if (source < groupStart) groupStart = source
       }
     }
-    if (count >= maxMessages) {
+    // KCN fork: bound one page by event count as well as message count. A
+    // single assistant message can carry a huge tool-event burst, and
+    // `maxMessages` alone would then page thousands of events at once.
+    if (end - index >= 2000 || count >= maxMessages) {
       cut = SessionLogOffset(groupStart)
       break
     }
