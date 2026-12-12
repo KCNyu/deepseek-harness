@@ -111,6 +111,24 @@ export class ApiSessionList {
     signal?.throwIfAborted()
     const records = await this.ctx.sessionQuery.listSessions(signal)
     signal?.throwIfAborted()
+    // KCN fork: adopt Sessions whose cwd matches a Workspace. Headless creates
+    // Sessions through `agents.create`, never `session.create(workspaceId)`, so
+    // they would sit in the sidebar's Ungrouped bucket forever and the client
+    // cannot move a Session between groups. Subagent and archived Sessions are
+    // skipped, and a failed attach never fails the list.
+    const registry = this.ctx.workspaceRegistry
+    const archived = new Set(registry.archivedSessionIds)
+    for (const record of records) {
+      const header = record.header
+      if (header.cwd === undefined || header.origin === 'subagent' || archived.has(header.id)) continue
+      const workspace = registry.list().find(candidate => candidate.path === header.cwd)
+      if (workspace === undefined || workspace.sessionIds.includes(header.id)) continue
+      try {
+        await workspace.attachSession(header.id)
+      } catch (error) {
+        this.ctx.logger.debug(`api-session.list: cwd-only adoption skipped "${header.id}": ${String(error)}`)
+      }
+    }
     const items: SessionSummary[] = []
     const cold: SessionRecord[] = []
     let yieldDeadline = performance.now() + this.workSliceMs
