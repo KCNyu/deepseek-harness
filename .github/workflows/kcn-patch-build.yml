@@ -1,0 +1,91 @@
+# KCN fork packaging. Inherited upstream workflows are not registered on the
+# fork; this is the only workflow that should be enabled.
+#
+# Packaging stays in CI: the host has ~2 GiB RAM and must not run `pnpm build`.
+# The job builds the patched tree on the patch branch, packs the dsh and vendor
+# families (plus the Landlock entry), verifies the packed install, and uploads
+# the tarballs the host installs from.
+name: KCN patch build
+
+on:
+  push:
+    branches: [kcn/patches-0.3.0-rc.1]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: kcn-patch-build-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PRIMARY_NODE_VERSION: '^24.22.3'
+  DSH_TELEMETRY_DISABLED: '1'
+
+jobs:
+  pack:
+    if: github.repository == 'KCNyu/deepseek-harness'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+          clean: true
+
+      - name: Configure runner-private caches
+        run: |
+          echo "NODE_COMPILE_CACHE=${{ runner.temp }}/node-compile-cache" >> "$GITHUB_ENV"
+          echo "npm_config_devdir=${{ runner.temp }}/node-gyp" >> "$GITHUB_ENV"
+          echo "TMPDIR=${{ runner.temp }}" >> "$GITHUB_ENV"
+
+      - uses: pnpm/action-setup@v5.0.0
+
+      - uses: actions/setup-node@v7.0.0
+        with:
+          node-version: ${{ env.PRIMARY_NODE_VERSION }}
+          package-manager-cache: false
+
+      - name: Install (immutable)
+        run: pnpm install --frozen-lockfile
+
+      - name: Verify release version
+        run: pnpm run release:verify --family dsh
+
+      - name: Build
+        run: pnpm run build:official
+
+      - name: Pack the patched dsh tarballs
+        run: pnpm run release:pack --family dsh --out dist/npm --concurrency 8
+
+      - name: Pack the vendored framework
+        run: pnpm run release:pack --family vendor --out dist/npm-vendor --concurrency 8
+
+      - name: Pack the Landlock entry
+        run: |
+          pnpm --dir native/system run build:ts
+          pnpm --dir native/system/packages/entry pack --pack-destination "$PWD/dist/npm-landlock"
+
+      - name: Verify the packed install
+        run: >-
+          pnpm run release:verify-packed-install --family dsh
+          --from dist/npm --from dist/npm-vendor --from dist/npm-landlock
+
+      - name: Stage the artifact
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/kcn-package"
+          cp dist/npm/*.tgz dist/npm-vendor/*.tgz dist/npm-landlock/*.tgz "$RUNNER_TEMP/kcn-package/"
+          cd "$RUNNER_TEMP/kcn-package"
+          sha256sum ./*.tgz > SHA256SUMS
+          printf '%s\n' "$GITHUB_SHA" > COMMIT
+          ls -l
+
+      - uses: actions/upload-artifact@v7.0.1
+        with:
+          name: dsh-kcn-npm-${{ github.sha }}
+          path: ${{ runner.temp }}/kcn-package/
+          if-no-files-found: error
+          retention-days: 14
