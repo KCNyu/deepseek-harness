@@ -23,7 +23,11 @@ import type {
 } from './types.ts'
 
 /** Message budget applied when a history request omits `maxMessages`. */
-export const DEFAULT_MAX_MESSAGES = 50
+// 2026-12-13: the phone entry loads history over a high-RTT mobile link and a
+// 50-message page is ~1.5 MB of JSON (91% assistant text). 20 keeps the first
+// screen full while the Web client pages older history with `beforeSeq`, which
+// cuts the first payload to ~0.6 MB raw / ~110 KB brotli.
+export const DEFAULT_MAX_MESSAGES = 20
 const MESSAGE_TYPES = new Set(['user/message', 'assistant/message'])
 
 /**
