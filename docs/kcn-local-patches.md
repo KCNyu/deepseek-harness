@@ -1,10 +1,6 @@
 # KCN local patches
 
-This fork (`KCNyu/deepseek-harness`) carries a small set of deployment patches on
-top of the released tag. They are maintained as ordinary commits on
-`kcn/patches-<release>` (currently `kcn/patches-0.3.0-rc.4`), one commit per
-patch, so the source is the source of truth and the host no longer edits
-`node_modules` strings.
+The fork (`KCNyu/deepseek-harness`) maintains all deployment patches on `master`, currently based on `dsh-v0.3.0-rc.4`. Local `master` tracks `fork/master`. Fetching `origin` refreshes the upstream development reference `origin/master`. Only merge selected release tags into the fork. Never push to `origin` or force-push the maintenance branch.
 
 ## Patch set
 
@@ -14,27 +10,21 @@ patch, so the source is the source of truth and the host no longer edits
 | 2 | `packages/api/session-controller/src/history.ts` | `DEFAULT_MAX_MESSAGES = 20` (for mobile first-load payload) and `paginate()` stops a page at 2000 events as well as at `maxMessages`; one message can carry a large tool-event burst. |
 | 3 | `packages/api/session-controller/src/list.ts` | Adopt persisted Sessions whose `cwd` matches a Workspace in the web Host's `session.list`; headless Sessions bypass `session.create(workspaceId)` and otherwise stay Ungrouped. |
 
-## Build (CI only)
+## Build in CI
 
-`.github/workflows/kcn-patch-build.yml` runs on pushes to the patch branch and on
-`workflow_dispatch`. It installs, builds, packs the `dsh` and `vendor` families
-(plus the Landlock entry), verifies the packed install, and uploads
-`dsh-kcn-npm-<sha>.tgz` as an artifact. Do not build the full tree on the host:
-the box has ~2 GiB RAM.
+[The packaging workflow](../.github/workflows/kcn-patch-build.yml) runs on pushes to `master` and supports manual dispatch. It packs the dsh and vendor families and the Landlock entry, verifies the packed install, and uploads the `dsh-kcn-npm-<sha>` artifact with `COMMIT` and `SHA256SUMS` for 14 days. Keep inherited workflows disabled on the fork.
 
-Inherited upstream workflows are not registered on this fork; only this
-workflow should be enabled.
+## Upgrade to a new release
 
-## Upgrading to a new release
+Start with a clean checkout. Set `tag` to the chosen upstream release, for example `dsh-v0.3.0-rc.4`.
 
-1. `git fetch origin --tags && git merge dsh-v<next>` (upstream tag) into the
-   patch branch; resolve conflicts in the three files above.
-2. Push; CI packs and verifies.
-3. Install the artifact on the host with `pnpm`/`npm` using the `file:` tarball
-   map that `scripts/release/verify-packed-install.ts` builds, then restart
-   `dsh.service`.
+```sh
+git switch master
+git pull --ff-only fork master
+git fetch origin --tags
+git merge --no-ff "refs/tags/${tag:?set the release tag}"
+```
 
-Until that install path is exercised on this host, the running 0.3.0-rc.1
-install is still patched by the host script `/usr/local/bin/dsh-patch.sh`
-(equivalent changes in the built `lib/`), and `dsh-patch.sh --check` remains the
-runtime check.
+Resolve any conflicts and finish the merge. Review `git diff "$tag" HEAD -- packages` against the patch table, update the base tag above, commit any adjustments and run `git push fork master`.
+
+Confirm the pack job succeeded for the pushed SHA. Before deploying separately, verify the artifact's `COMMIT` against that SHA and run `sha256sum -c SHA256SUMS` in the extracted directory. A push leaves the running installation unchanged.
