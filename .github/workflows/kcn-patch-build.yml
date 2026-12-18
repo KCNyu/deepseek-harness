@@ -9,7 +9,7 @@ name: KCN patch build
 
 on:
   push:
-    branches: [kcn/patches-0.3.0-rc.1]
+    branches: ['kcn/patches-*']
   workflow_dispatch:
 
 permissions:
