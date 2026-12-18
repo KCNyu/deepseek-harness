@@ -1,15 +1,14 @@
-# KCN fork packaging. Inherited upstream workflows are not registered on the
-# fork; this is the only workflow that should be enabled.
+# KCN fork packaging. Inherited upstream workflows must stay disabled on the fork.
 #
 # Packaging stays in CI: the host has ~2 GiB RAM and must not run `pnpm build`.
-# The job builds the patched tree on master, packs the dsh and vendor
+# The job builds the patched tree on kcn/maintain, packs the dsh and vendor
 # families (plus the Landlock entry), verifies the packed install, and uploads
 # the tarballs the host installs from.
 name: KCN patch build
 
 on:
   push:
-    branches: ['master']
+    branches: ['kcn/maintain']
   workflow_dispatch:
 
 permissions:
@@ -25,7 +24,7 @@ env:
 
 jobs:
   pack:
-    if: github.repository == 'KCNyu/deepseek-harness'
+    if: github.repository == 'KCNyu/deepseek-harness' && github.ref == 'refs/heads/kcn/maintain'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
