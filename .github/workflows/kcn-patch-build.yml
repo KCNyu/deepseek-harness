@@ -7,6 +7,8 @@
 name: KCN patch build
 
 on:
+  pull_request:
+    branches: ['kcn/maintain']
   push:
     branches: ['kcn/maintain']
   workflow_dispatch:
@@ -24,7 +26,7 @@ env:
 
 jobs:
   pack:
-    if: github.repository == 'KCNyu/deepseek-harness' && github.ref == 'refs/heads/kcn/maintain'
+    if: github.repository == 'KCNyu/deepseek-harness' && (github.ref == 'refs/heads/kcn/maintain' || (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository))
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     steps:
