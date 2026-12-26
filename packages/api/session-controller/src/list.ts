@@ -120,8 +120,8 @@ export class ApiSessionList {
     const archived = new Set(registry.archivedSessionIds)
     for (const record of records) {
       const header = record.header
-      if (header.cwd === undefined || header.origin === 'subagent' || archived.has(header.id)) continue
-      const workspace = registry.list().find(candidate => candidate.path === header.cwd)
+      if (header.cwd === undefined || header.origin === 'subagent' || header.origin === 'side' || archived.has(header.id)) continue
+      const workspace = registry.list().find(candidate => registry.environments.mainDirectory(candidate.defaultEnvironmentId) === header.cwd)
       if (workspace === undefined || workspace.sessionIds.includes(header.id)) continue
       try {
         await workspace.attachSession(header.id)
