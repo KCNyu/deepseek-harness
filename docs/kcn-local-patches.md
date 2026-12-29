@@ -1,6 +1,6 @@
 # KCN local patches
 
-The default branch of `KCNyu/deepseek-harness` is `kcn/maintain`. It carries the patches below and the packaging workflow. The current upstream base is `e018ed8b99eca2bef24dcd5299146e4e9ab002c4`. Compare against the merged base with `git diff master...kcn/maintain -- packages` even when the mirror has advanced.
+The default branch of `KCNyu/deepseek-harness` is `kcn/maintain`. It carries the patches below and the packaging workflow. The current upstream base is `c66d0951286d8351e85186dc50d660ae2703ba4c`. Compare against the merged base with `git diff master...kcn/maintain -- packages` even when the mirror has advanced.
 
 Use `fork` for `KCNyu/deepseek-harness` and `upstream` for `deepseek-ai/deepseek-harness`. Local `master` tracks `upstream/master` and pushes to `fork/master`. Keep the mirror free of local commits. Never force-push during sync or push to upstream.
 
